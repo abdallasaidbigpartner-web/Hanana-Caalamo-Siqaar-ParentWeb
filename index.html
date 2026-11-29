@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="so"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App-ka Waalidka</title>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--tx:#12201d;--mu:#62736f;--pr:#2bb59b;--onpr:#06241e;--hd:#0c3f38;--bd:#d7e2df}
+@media(prefers-color-scheme:dark){:root{--bg:#101a18;--card:#18272a;--tx:#e8f2ef;--mu:#8ba39d;--bd:#2a3d3a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+header{background:var(--hd);color:#fff;padding:14px 16px;border-radius:0 0 22px 22px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:0}main{max-width:760px;margin:0 auto;padding:14px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;max-width:760px;margin:0 auto}
+.chip{border:0;border-radius:14px;padding:10px 14px;background:var(--card);color:var(--pr);font-weight:600;white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--pr);color:var(--onpr)}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0;border:1px solid var(--bd)}
+.card small,.mu{color:var(--mu)}input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin:4px 0 10px}
+.btn{border:0;border-radius:14px;padding:12px 16px;background:var(--pr);color:var(--onpr);font-weight:700;cursor:pointer;width:100%}
+table{width:100%;border-collapse:collapse}th{color:var(--mu);font-size:13px;text-align:left}td,th{padding:9px 6px;border-bottom:1px solid var(--bd)}td:last-child,th:last-child{text-align:right;color:var(--mu)}
+</style></head><body>
+<header><h1 id="ti">App-ka Waalidka</h1><button class="chip" id="out" style="display:none">Ka bax</button></header>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),LS=localStorage;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const DAYS=["Sabti","Axad","Isniin","Talaado","Arbaco","Khamiis","Jimce"];
+const SEC=[["home","Home"],["marks","Natiijooyinka"],["attendance","Imaanshaha"],["homework","Shaqada Guriga"],["timetable","Jadwalka"],["notices","Ogeysiisyada"],["events","Dhacdooyinka"],["fees","Lacagaha"],["messages","Fariimaha"]];
+let url=LS.purl||"",P=null,view="home",day=null;
+async function load(){const u=url+(url.includes("?")?"&":"?")+"action=student&id="+encodeURIComponent(LS.pid)+"&pin="+encodeURIComponent(LS.ppin);
+  const r=await fetch(u);const j=await r.json();if(j.error)throw new Error(j.error);return j.data&&!j.student?j.data:j}
+function login(){$("#out").style.display="none";$("#nav").innerHTML="";
+  $("#app").innerHTML=`<div class="card"><h2>Gelitaanka Waalidka</h2>${url?"":`<label class="mu">Linkiga dugsiga (mar keliya)</label><input id="u">`}<label class="mu">ID-ga ardayga</label><input id="i"><label class="mu">PIN-ka waalidka</label><input id="p" type="password"><button class="btn" id="g">Fur</button></div>`;
+  $("#g").onclick=async()=>{if(!url){const u=$("#u").value.trim();if(!u.startsWith("http"))return alert("Linkigu waa khalad");url=u}
+    LS.pid=$("#i").value.trim();LS.ppin=$("#p").value.trim();
+    try{P=await load();LS.purl=url;shell()}catch(e){alert("Gelitaanku wuu fashilmay: "+e.message)}}}
+$("#out").onclick=()=>{LS.pid="";LS.ppin="";P=null;login()};
+function shell(){$("#out").style.display="";
+  $("#nav").innerHTML=SEC.map(([k,l])=>`<button class="chip ${k===view?"on":""}" data-k="${k}">${l}</button>`).join("");
+  document.querySelectorAll("#nav .chip").forEach(b=>b.onclick=()=>{view=b.dataset.k;shell()});draw()}
+function list(a,f){return a&&a.length?a.map(f).join(""):`<p class="mu">Wax lama helin</p>`}
+function draw(){const A=$("#app"),s=P.student||{},sc=P.school||{};let h="";
+  if(view==="home"){h=`<div class="card"><h2>${esc(sc.name||"")}</h2><b>${esc(s.name)}</b><br><span class="mu">${esc(s.class)} ${esc(s.section)}</span></div>`;
+    const d=((new Date().getDay()+1)%7)||7;const tt=(P.timetable||[]).filter(t=>Number(t.day)===d);
+    if(tt.length)h+=`<div class="card"><b>Maanta - ${DAYS[d-1]}</b>${ttTable(tt)}</div>`}
+  else if(view==="marks")h=list(P.marks,m=>`<div class="card"><b>${esc(m.subject)}</b> ${esc(m.mark)} / ${esc(m.max||100)}<br><small>${esc(m.exam)}</small></div>`);
+  else if(view==="attendance"){const r=(P.attendance||{}).records||[];h=list(r,x=>`<div class="card">${esc(x.date)} - ${esc(x.status)}</div>`)}
+  else if(view==="homework")h=list(P.homework,x=>`<div class="card"><b>${esc(x.subject)}</b><br>${esc(x.text)}<br><small>${esc(x.due||x.date)}</small></div>`);
+  else if(view==="timetable"){const tt=P.timetable||[];const ds=[...new Set(tt.map(t=>Number(t.day)))].sort();day=ds.includes(day)?day:ds[0];
+    h=`<div class="row">`+ds.map(d=>`<button class="chip ${d===day?"on":""}" data-d="${d}">${DAYS[d-1]||d}</button>`).join(" ")+`</div><div class="card">${ttTable(tt.filter(t=>Number(t.day)===day))}</div>`}
+  else if(view==="notices")h=list(P.notices,x=>`<div class="card"><b>${esc(x.title)}</b><br>${esc(x.text)}<br><small>${esc(x.date)}</small></div>`);
+  else if(view==="events")h=list(P.events,x=>`<div class="card"><b>${esc(x.title)}</b><br><small>${esc(x.date)}</small></div>`);
+  else if(view==="fees"){const f=P.fees||{};h=`<div class="card"><b>Wadarta:</b> ${esc(f.total)}<br><b>La bixiyay:</b> ${esc(f.paid)}</div>`}
+  else if(view==="messages")h=list(P.messages,x=>`<div class="card">${esc(x.text)}<br><small>${esc(x.date)}</small></div>`);
+  A.innerHTML=h;A.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{day=Number(b.dataset.d);draw()})}
+function ttTable(rows){rows=[...rows].sort((a,b)=>a.period-b.period);
+  return `<table><tr><th>Waqti</th><th>Maado</th><th>Macallin</th></tr>`+rows.map(t=>`<tr><td>${esc(t.time)}</td><td>${esc(t.subject)}</td><td>${esc(t.teacher)}</td></tr>`).join("")+`</table>`}
+if(url&&LS.pid){load().then(p=>{P=p;shell()}).catch(login)}else login();
+</script></body></html>
