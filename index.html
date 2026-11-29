@@ -46,6 +46,7 @@ const ORD=["Arabic","English","Somali","Math","Science","Islamic Studies"];
 const subj=s=>SO[s]||s;
 const exLab=e=>String(e||"").replace("Term 1","Term-ka Koowaad").replace("Term 2","Term-ka Labaad").replace("Term 3","Term-ka Saddexaad").replace(/- Month (\d)/,"- Imtixaan Bile $1");
 const fdate=d=>{const m=String(d||"").match(/^(\d{4})-(\d\d)-(\d\d)/);return m?(+m[3])+" "+MON[+m[2]-1]+" "+m[1]:esc(d)};
+const fstamp=d=>{const m=String(d||"").match(/^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/);return m?(+m[3])+" "+MON[+m[2]-1]+" "+m[1]+", "+m[4]+":"+m[5]:fdate(d)};
 const fnow=()=>{const n=new Date(),p=x=>String(x).padStart(2,"0");return n.getDate()+" "+MON[n.getMonth()]+" "+n.getFullYear()+", "+p(n.getHours())+":"+p(n.getMinutes())};
 const todayNum=()=>(new Date().getDay()+1)%7+1;
 const I={
@@ -92,8 +93,8 @@ function draw(){
   const hr=new Date().getHours(),gr=hr<12?"Subax wanaagsan":hr<18?"Galab wanaagsan":"Fiid wanaagsan";
   const ini=String(s.name||"").split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join("");
   h=`<div class="sn">${esc(sc.name||"")}</div><div class="hero"><div class="r"><div class="av">${esc(ini)}</div><div><small>${gr}</small><h2>${esc(s.name)}</h2></div></div><div class="chips"><span class="cp">${esc(s.class)}</span><span class="cp">Qaybta ${esc(s.section)}</span><span class="cp">ID ${esc(s.id)}</span></div></div>`;
-  const up=P.updated_at||sc.updated_at||P.updated;
-  h+=`<div class="upd">${up?"Dugsigu wuxuu cusboonaysiiyay: "+fdate(up)+"<br>":""}La hubiyay: ${fnow()}</div>`;
+  const up=P.updated||P.updated_at||sc.updated_at;
+  h+=`<div class="upd">${up?"Dugsigu wuxuu cusboonaysiiyay: "+fstamp(up)+"<br>":""}La hubiyay: ${fnow()}</div>`;
   if(sc.banner)h+=item("bell","#e8b93a","#463d22",esc(sc.banner),"");
   const rec=(P.attendance||{}).records||[];let rings="";
   if(rec.length){const pr=100*rec.filter(x=>x.status!=="A").length/rec.length;rings+=ring(pr,"Imaanshaha",pr<75?"#e8b93a":"#3fc58a")}
